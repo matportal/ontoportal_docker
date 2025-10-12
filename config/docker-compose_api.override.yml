@@ -1,0 +1,60 @@
+services:
+  api:
+    volumes:
+      - type: bind
+        source: ${DATA_DIR:-./data}/api/app
+        target: /srv/ontoportal/ontologies_api
+      - type: bind
+        source: ${DATA_DIR:-./data}/shared/repository
+        target: /srv/ontoportal/data/repository
+
+  ncbo_cron:
+    volumes:
+      - type: bind
+        source: ${DATA_DIR:-./data}/cron/app
+        target: /srv/ontoportal/ncbo_cron
+      - type: bind
+        source: ${DATA_DIR:-./data}/shared/repository
+        target: /srv/ontoportal/data/repository
+      - type: bind
+        source: ${DATA_DIR:-./data}/cron/history
+        target: /usr/local/hist
+      - type: bind
+        source: ${DATA_DIR:-./data}/shared/reports
+        target: /srv/ontoportal/data/reports
+      - type: bind
+        source: ${DATA_DIR:-./data}/shared/mgrep
+        target: /srv/ontoportal/data/mgrep
+      - type: bind
+        source: ${DATA_DIR:-./data}/cron/logs
+        target: /srv/ontoportal/ncbo_cron/logs
+
+  4store-ut:
+    volumes:
+      - type: bind
+        source: ${DATA_DIR:-./data}/stores/4store
+        target: /var/lib/4store
+
+  solr-ut:
+    volumes:
+      - type: bind
+        source: ${DATA_DIR:-./data}/stores/solr
+        target: /var/solr/data
+
+  agraph-ut:
+    volumes:
+      - type: bind
+        source: ${DATA_DIR:-./data}/stores/agraph
+        target: /agraph/data
+
+volumes:
+  app_api: null
+  app_cron: null
+  repository: null
+  history: null
+  reports: null
+  mgrep: null
+  logs: null
+  4store: null
+  solr_data: null
+  agdata: null

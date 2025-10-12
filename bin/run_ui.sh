@@ -1,4 +1,19 @@
 #!/usr/bin/env bash
+compose_ui() {
+  docker compose -f docker-compose_ui.yml -f config/docker-compose_ui.override.yml -p ontoportal_docker "$@"
+}
+
+ensure_ui_dirs() {
+  local root="${DATA_DIR:-./data}/ui"
+  mkdir -p \
+    "$root/mysql" \
+    "$root/bundle" \
+    "$root/node_modules" \
+    "$root/rails_cache" \
+    "$root/assets" \
+    "$root/app"
+}
+
 setup() {
   echo "[+] Setup UI"
   local env_path='.env'
@@ -10,15 +25,13 @@ setup() {
 
   source "$env_path"
 
-  if
-    [ -z "$ORGANIZATION_NAME" ]
-    [ -z "$COMPOSE_API_FILE_PATH" ]
-  then
-    echo "[-] Error: Missing required configurations. Please provide both ORGANIZATION_NAME and COMPOSE_API_FILE_PATH in  your .env file"
+  if [ -z "$ORGANIZATION_NAME" ] || [ -z "$COMPOSE_UI_FILE_PATH" ]; then
+    echo "[-] Error: Missing required configurations. Please provide both ORGANIZATION_NAME and COMPOSE_UI_FILE_PATH in  your .env file"
     exit 1
   fi
   echo "[+] Getting compose file from: $ORGANIZATION_NAME$COMPOSE_UI_FILE_PATH"
   eval "curl -sS -L https://raw.githubusercontent.com/$ORGANIZATION_NAME$COMPOSE_UI_FILE_PATH -o docker-compose_ui.yml"
+  ensure_ui_dirs
 }
 
 status_ok() {
@@ -30,13 +43,13 @@ logs() {
 }
 
 update() {
-  docker compose -f docker-compose_ui.yml pull
+  compose_ui pull
 }
 
 clean_containers() {
   echo "[+] Cleaning the UI containers"
   docker container rm -f ui-service >/dev/null 2>&1
-  docker compose -f docker-compose_ui.yml down --volumes >/dev/null 2>&1
+  compose_ui down --volumes >/dev/null 2>&1
 }
 
 clean() {
@@ -47,7 +60,7 @@ clean() {
 stop() {
   echo "[+] Stopping the UI"
   docker stop ui-service
-  docker compose -f docker-compose_ui.yml stop
+  compose_ui stop
 }
 
 run() {
@@ -77,9 +90,9 @@ run() {
 
   bash_cmd="(bundle check || bundle install) && $create_secrets_cmd && $create_credentials_cmd  && $create_db_cmd && $run_server_cmd"
 
-  docker_run_cmd="docker compose -f docker-compose_ui.yml -p ontoportal_docker run --rm  --name ui-service --service-ports -d production bash -c \"$bash_cmd\""
+  docker_run_cmd=(compose_ui run --rm --name ui-service --service-ports -d production bash -c "$bash_cmd")
 
-  eval "$docker_run_cmd"
+  "${docker_run_cmd[@]}"
 
   # Wait for UI to be ready (adjust the sleep time accordingly)
   sleep 1

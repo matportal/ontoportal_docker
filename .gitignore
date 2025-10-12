@@ -12,3 +12,4 @@ docker-compose_ui.yml
 
 *.iml
 /config/deploy.yml
+data/

@@ -1,4 +1,23 @@
 #!/usr/bin/env bash
+compose_api() {
+  docker compose -f docker-compose_api.yml -f config/docker-compose_api.override.yml -p ontoportal_docker "$@"
+}
+
+ensure_api_dirs() {
+  local root="${DATA_DIR:-./data}"
+  mkdir -p \
+    "$root/api/app" \
+    "$root/cron/app" \
+    "$root/cron/history" \
+    "$root/cron/logs" \
+    "$root/shared/repository" \
+    "$root/shared/reports" \
+    "$root/shared/mgrep" \
+    "$root/stores/4store" \
+    "$root/stores/solr" \
+    "$root/stores/agraph"
+}
+
 setup() {
   echo "[+] Setup API"
   local env_path='.env'
@@ -8,10 +27,7 @@ setup() {
   fi
   source "$env_path"
 
-  if
-    [ -z "$ORGANIZATION_NAME" ]
-    [ -z "$COMPOSE_API_FILE_PATH" ]
-  then
+  if [ -z "$ORGANIZATION_NAME" ] || [ -z "$COMPOSE_API_FILE_PATH" ]; then
     echo "[-] Error: Missing required configurations. Please provide both ORGANIZATION_NAME and COMPOSE_API_FILE_PATH in  your .env file"
     exit 1
   fi
@@ -19,6 +35,7 @@ setup() {
   echo "[+] Getting compose file for API"
   echo "[+] Getting compose file from: $ORGANIZATION_NAME$COMPOSE_API_FILE_PATH"
   eval "curl -sS -L https://raw.githubusercontent.com/$ORGANIZATION_NAME$COMPOSE_API_FILE_PATH -o docker-compose_api.yml"
+  ensure_api_dirs
 }
 
 status_ok() {
@@ -32,7 +49,7 @@ logs() {
 clean_containers() {
   echo "[+] Cleaning the API containers"
   docker container rm -f api-service >/dev/null 2>&1
-  docker compose -f docker-compose_api.yml --profile 4store down --volumes >/dev/null 2>&1
+  compose_api --profile 4store down --volumes >/dev/null 2>&1
 }
 
 clean() {
@@ -42,13 +59,13 @@ clean() {
 
 update() {
   echo "[+] Pulling latest images for api"
-  docker compose -f docker-compose_api.yml --profile 4store pull
+  compose_api --profile 4store pull
 }
 
 stop() {
   echo "[+] Stopping the API"
   docker stop api-service
-  docker compose -f docker-compose_api.yml --profile 4store stop
+  compose_api --profile 4store stop
 }
 
 provision() {
@@ -86,15 +103,15 @@ run() {
   fi
 
   bash_cmd="rm -fr tmp/pids/unicorn.pid && (bundle check || bundle install) && bundle exec unicorn -c config/unicorn.rb -E production -l 9393"
-  docker_run_cmd="docker compose -f docker-compose_api.yml -p ontoportal_docker run --name api-service --rm -d  --service-ports api bash -c \"$bash_cmd\""
+  docker_run_cmd=(compose_api run --name api-service --rm -d --service-ports api bash -c "$bash_cmd")
   echo "[+] Starting the API"
-  eval "$docker_run_cmd"
+  "${docker_run_cmd[@]}"
 
   # Wait for API to be ready (adjust the sleep time accordingly)
   if docker ps --format '{{.Names}}' | grep -q "^api-service$"; then
     echo "[+] API containers started"
   else
-    eval "$docker_run_cmd > /dev/null 2>&1;"
+    "${docker_run_cmd[@]}" >/dev/null 2>&1
   fi
 
   local HOST_IP='localhost'

@@ -1,0 +1,67 @@
+services:
+  db:
+    volumes:
+      - type: bind
+        source: ${DATA_DIR:-./data}/ui/mysql
+        target: /var/lib/mysql
+
+  node:
+    volumes:
+      - type: bind
+        source: ${DATA_DIR:-./data}/ui/bundle
+        target: /srv/ontoportal/bundle
+      - type: bind
+        source: ${DATA_DIR:-./data}/ui/node_modules
+        target: /node_modules
+      - type: bind
+        source: ${DATA_DIR:-./data}/ui/rails_cache
+        target: /app/tmp/cache
+      - type: bind
+        source: ${DATA_DIR:-./data}/ui/assets
+        target: /app/public/assets
+      - /var/run/docker.sock:/var/run/docker.sock
+      - .:/app
+
+  dev:
+    volumes:
+      - type: bind
+        source: ${DATA_DIR:-./data}/ui/bundle
+        target: /srv/ontoportal/bundle
+      - type: bind
+        source: ${DATA_DIR:-./data}/ui/node_modules
+        target: /node_modules
+      - type: bind
+        source: ${DATA_DIR:-./data}/ui/rails_cache
+        target: /app/tmp/cache
+      - type: bind
+        source: ${DATA_DIR:-./data}/ui/assets
+        target: /app/public/assets
+      - /var/run/docker.sock:/var/run/docker.sock
+      - .:/app
+
+  production:
+    volumes:
+      - type: bind
+        source: ${DATA_DIR:-./data}/ui/node_modules
+        target: /node_modules
+      - type: bind
+        source: ${DATA_DIR:-./data}/ui/rails_cache
+        target: /app/tmp/cache
+      - type: bind
+        source: ${DATA_DIR:-./data}/ui/assets
+        target: /app/public/assets
+      - type: bind
+        source: ${DATA_DIR:-./data}/ui/app
+        target: /app
+
+  test:
+    volumes:
+      - .:/app
+
+volumes:
+  mysql-data: null
+  bundle: null
+  rails_cache: null
+  assets: null
+  node: null
+  app_ui: null
