@@ -8,12 +8,12 @@ x-api-env: &api-env
   REDIS_PERSISTENT_HOST: redis-ut
   SOLR_TERM_SEARCH_URL: http://solr-ut:8983/solr
   SOLR_PROP_SEARCH_URL: http://solr-ut:8983/solr
-  GOO_BACKEND_NAME: virtuoso
-  GOO_PORT: "8890"
-  GOO_HOST: virtuoso-ut
-  GOO_PATH_DATA: /sparql/
-  GOO_PATH_QUERY: /sparql/
-  GOO_PATH_UPDATE: /sparql/
+  GOO_BACKEND_NAME: ${GOO_BACKEND_NAME:-virtuoso}
+  GOO_PORT: "${GOO_PORT:-8890}"
+  GOO_HOST: ${GOO_HOST:-virtuoso-ut}
+  GOO_PATH_DATA: ${GOO_PATH_DATA:-/sparql/}
+  GOO_PATH_QUERY: ${GOO_PATH_QUERY:-/sparql/}
+  GOO_PATH_UPDATE: ${GOO_PATH_UPDATE:-/sparql/}
   MGREP_HOST: mgrep-ut
   MGREP_PORT: "55555"
   REPOSITORY_FOLDER: /data/shared/repository
@@ -69,6 +69,9 @@ services:
       exec bundle exec unicorn -c config/unicorn.rb -E production -l 9393"
     volumes:
       - ontoportal-data:/data
+      - type: bind
+        source: ${SRV_DIR:-./srv}
+        target: /srv/ontoportal
 
   ncbo_cron:
     image: agroportal/ncbo_cron:development
@@ -111,6 +114,9 @@ services:
         condition: service_started
     volumes:
       - ontoportal-data:/data
+      - type: bind
+        source: ${SRV_DIR:-./srv}
+        target: /srv/ontoportal
 
   mgrep-ut:
     image: ontoportal/mgrep-ncbo:0.1
@@ -135,13 +141,11 @@ services:
   4store-ut:
     image: bde2020/4store
     command: >
-      bash -c "mkdir -p /data/stores/4store && rm -rf /var/lib/4store && ln -s /data/stores/4store /var/lib/4store && if [ ! -d '/var/lib/4store/ontoportal_kb' ]; then 4s-backend-setup --segments 4 ontoportal_kb; fi ; 4s-backend ontoportal_kb ; 4s-httpd -D -s-1 -p 9000 ontoportal_kb"
+      bash -c "set -e; KB=${FOURSTORE_KB:-ontoportal_kb}; mkdir -p /data/stores/4store && rm -rf /var/lib/4store && ln -s /data/stores/4store /var/lib/4store && if [ ! -f \"/var/lib/4store/$${KB}/metadata.nt\" ]; then 4s-backend-setup --segments 4 \"$${KB}\"; fi; 4s-backend \"$${KB}\"; 4s-httpd -D -s-1 -p 9000 \"$${KB}\""
     ports:
       - "9000:9000"
     volumes:
       - ontoportal-data:/data
-    profiles:
-      - 4store
 
   solr-ut:
     image: solr:8
@@ -268,6 +272,24 @@ services:
       - /app/tmp/pids
     volumes:
       - ontoportal-data:/data
+      - type: bind
+        source: ${SRV_DIR:-./srv}
+        target: /srv/ontoportal
+      - type: bind
+        source: ${WEB_UI_DIR:-../ontoportal_web_ui}/app/controllers/widgets_controller.rb
+        target: /app/app/controllers/widgets_controller.rb
+      - type: bind
+        source: ${WEB_UI_DIR:-../ontoportal_web_ui}/config/routes.rb
+        target: /app/config/routes.rb
+      - type: bind
+        source: ${WEB_UI_DIR:-../ontoportal_web_ui}/public/widgets/visualization/index.html
+        target: /app/public/widgets/visualization/index.html
+      - type: bind
+        source: ${WEB_UI_DIR:-../ontoportal_web_ui}/app/views/concepts/_biomixer.html.erb
+        target: /app/app/views/concepts/_biomixer.html.erb
+      - type: bind
+        source: ${WEB_UI_DIR:-../ontoportal_web_ui}/public/biomixer
+        target: /app/public/biomixer
 
   ui:
     image: agroportal/ontoportal_web_ui:development
@@ -307,6 +329,24 @@ services:
       - /app/tmp/pids
     volumes:
       - ontoportal-data:/data
+      - type: bind
+        source: ${SRV_DIR:-./srv}
+        target: /srv/ontoportal
+      - type: bind
+        source: ${WEB_UI_DIR:-../ontoportal_web_ui}/app/controllers/widgets_controller.rb
+        target: /app/app/controllers/widgets_controller.rb
+      - type: bind
+        source: ${WEB_UI_DIR:-../ontoportal_web_ui}/config/routes.rb
+        target: /app/config/routes.rb
+      - type: bind
+        source: ${WEB_UI_DIR:-../ontoportal_web_ui}/public/widgets/visualization/index.html
+        target: /app/public/widgets/visualization/index.html
+      - type: bind
+        source: ${WEB_UI_DIR:-../ontoportal_web_ui}/app/views/concepts/_biomixer.html.erb
+        target: /app/app/views/concepts/_biomixer.html.erb
+      - type: bind
+        source: ${WEB_UI_DIR:-../ontoportal_web_ui}/public/biomixer
+        target: /app/public/biomixer
 
 volumes:
   ontoportal-data:
